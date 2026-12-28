@@ -19,7 +19,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.15;margin:0 0 12px;letter-spacin
 h2{font-size:22px;line-height:1.3;margin:0 0 4px;text-wrap:balance}
 p{margin:0 0 12px;max-width:68ch}
 .lead{font-size:18px;color:var(--soft)}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:28px 0 0;padding:20px 0;border-block:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:28px 0 0;padding:0 0 20px;border-bottom:1px solid var(--line)}
 .facts dt{font-size:14px;color:var(--soft)}
 .facts dd{margin:0;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 section{padding:36px 0;border-bottom:1px solid var(--line)}
@@ -42,6 +42,11 @@ th,td{padding:6px 12px;text-align:right;white-space:nowrap;border-bottom:1px sol
 th{position:sticky;top:0;background:var(--fill);font-weight:600}
 th:first-child,td:first-child{text-align:left}
 li{margin-bottom:8px;max-width:68ch}
+#filter{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 8px;margin:20px -8px 0;border-bottom:1px solid var(--line)}
+#filter[hidden]{display:none}
+#filter label{font-weight:600}
+select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-width:190px}
+section{scroll-margin-top:64px}
 #error{padding:16px;background:var(--fill);border-radius:6px;margin-top:20px}
 footer{padding-block:28px 56px;font-size:14px;color:var(--soft)}
 </style>
@@ -51,26 +56,39 @@ footer{padding-block:28px 56px;font-size:14px;color:var(--soft)}
 <header>
 <h1>VRChat assets on Booth</h1>
 <p class="lead">How many 3D assets for VRChat are released on Booth each month, how many of them are free, and what the rest cost. May 2018 to 28 December 2026.</p>
-<div class="group"><a class="btn" href="data/monthly.csv" download>Download monthly data (CSV)</a><a class="btn" href="data/yearly.csv" download>Download yearly data (CSV)</a></div>
+<div class="group"><a class="btn" href="data/monthly.csv" download>Download monthly data (CSV)</a><a class="btn" href="data/yearly.csv" download>Download yearly data (CSV)</a><a class="btn" href="#raw">Full data and raw checks</a></div>
 <p id="error" role="alert" hidden></p>
-<dl class="facts" id="facts"></dl>
 </header>
+<div id="filter" hidden><label for="category">Show</label><select id="category"></select></div>
+<dl class="facts" id="facts"></dl>
 <div id="charts"></div>
-<section id="method">
-<h2>Where the numbers come from</h2>
+<section id="raw">
+<h2>Full data, to check the numbers yourself</h2>
+<p>Every figure can be rebuilt from these files with <a href="https://github.com/MocchiKon/booth-vrchat-stats/blob/main/scripts/build_data.py">one script</a>. Items are listed by Booth item ID, without titles, images or shop names.</p>
 <ul>
-<li><strong>Up to October 2026:</strong> <a href="https://huggingface.co/datasets/vrcatalogue/vrcatalogue-open-data">VRCatalogue Open Data</a>, a dataset of about 216,000 Booth items. Only the 3D and VRoid categories are counted. Months follow Japan time.</li>
-<li><strong>November and December 2026:</strong> counted on <a href="https://booth.pm/en/browse/3D%20Models?sort=new&amp;tags%5B%5D=VRChat">Booth</a>, from the position where each month starts in the newest-first list of 3D items tagged VRChat.</li>
-<li><strong>Free assets:</strong> counted on Booth for each half-year, for July to September 2026, and for each month from October 2026. Earlier single months are estimates: the dataset’s monthly pattern, scaled to those counts. Paid is the total minus free.</li>
-<li><strong>Prices:</strong> the cheapest option of each paid asset. November and December 2026 are samples of 427 and 642 paid assets.</li>
+<li><strong>Every item to October 2026:</strong> <a href="https://huggingface.co/datasets/vrcatalogue/vrcatalogue-open-data/blob/main/data/items.parquet">items.parquet</a> from VRCatalogue Open Data, with price, category and release date for about 216,000 items.</li>
+<li><strong>Zero-yen items checked on Booth:</strong> <a href="raw/zero_yen_check.csv" download>zero_yen_check.csv</a>, 2,200 random items and what each one turned out to be, and <a href="raw/booth_free_counts.csv" download>booth_free_counts.csv</a>, all only-free items counted on Booth per period, and <a href="raw/booth_free_by_category.csv" download>per category</a>.</li>
+<li><strong>November and December 2026 prices:</strong> <a href="raw/nov_dec_prices.csv" download>nov_dec_prices.csv</a>, 9,103 of 22,185 items from 156 list pages spread over both months, and <a href="raw/nov_dec_sample.csv" download>nov_dec_sample.csv</a>, 1,202 random items with all their options checked.</li>
+<li><strong>November and December 2026 counts:</strong> <a href="raw/booth_counts.csv" download>booth_counts.csv</a> by Booth category, and the <a href="raw/list_positions.csv" download>list positions</a> they come from.</li>
+</ul>
+</section>
+<section id="method">
+<h2>How it was counted</h2>
+<ul>
+<li><strong>Up to October 2026:</strong> every item in the 3D and VRoid categories of <a href="https://huggingface.co/datasets/vrcatalogue/vrcatalogue-open-data">VRCatalogue Open Data</a>. Months follow Japan time.</li>
+<li><strong>November and December 2026:</strong> counted on <a href="https://booth.pm/en/browse/3D%20Models?sort=new&amp;tags%5B%5D=VRChat">Booth</a>, from the position where each month starts in the newest-first list of each category.</li>
+<li><strong>Free or paid:</strong> the dataset only stores each item’s cheapest option. An item at ¥0 can be free; free with an optional paid tip version; partly free, where a smaller version is ¥0 and the full one costs money; free for a limited time; or paid, with only a manual, licence text or trial at ¥0. An item counts as free only if you can get all of it for ¥0, and the others count as paid. Counting partly free items as free would raise 2026 from about 15% to 18%. All only-free items were counted on Booth. For the rest we checked 2,200 random ¥0 items and applied the rates found.</li>
+<li><strong>Prices:</strong> the cheapest option of each paid item. For an outfit sold as single-avatar versions and a full pack, that is the single version. November and December are read from Booth’s list pages. Those pages hide free versions, so the prices are corrected by how often a free version was found in the checked sample.</li>
+<li><strong>Categories</strong> are Booth’s own. Clothing includes hair and shoes. Other holds “3D Models (Other)”, motion and animation, and VRoid. Until 2020 about two thirds of all items were filed under “3D Models (Other)”, so part of the later growth of textures, tools and accessories comes from sellers using more specific categories. In early 2024 many sellers moved small items from clothing to accessories and textures. Clothing seems to shrink and get more expensive then, but that is mostly the move.</li>
 </ul>
 <h2 style="margin-top:28px">What to keep in mind</h2>
 <ul>
-<li>Prices are the ones recorded in 2026, not launch prices. Later price changes and current sales are included.</li>
-<li>Up to October 2026, the price figures leave out paid assets that also have a ¥0 option, such as a separate terms-of-use file, because the dataset records those as ¥0. That is why the CSV has fewer priced items than paid releases.</li>
-<li>Counts made on Booth leave out adult items (1–2%) and anything removed since. For October 2026 Booth shows about 7% fewer items than the dataset.</li>
+<li>Prices come from different moments. Items released before 22 April 2026 have the price recorded around that date. Items from then to October 2026 have their release-day price, often a launch discount: of 27 we rechecked in December, 10 had become more expensive and 1 cheaper. November and December were read on 29 December, during the Christmas sales. Nothing shows whether an item was on sale.</li>
+<li>Items with any ¥0 option are left out of the price charts, because the dataset has no other price for them. By our checks this leaves out about 7% of paid items to October 2026, and about 11% in 2026.</li>
+<li>November and December leave out adult items (1–2%) and anything removed since. Counted the same way, October 2026 came out about 7% below the dataset, so the growth from October to November is a little understated.</li>
+<li>A few shops upload many items at once. In October 2026, 28 shops with 30 or more items each made 22% of all new items. Releases rose 49% from September, but the number of shops rose only 14%.</li>
 <li>Early years are probably too low, because items deleted before the dataset was started in 2026 are likely missing.</li>
-<li>The first months have few releases, so prices in 2018–2020 jump around.</li>
+<li>Single categories have fewer items, so their monthly prices jump around more. One shop uploading many items can move a single month. In November and December prices are samples, and characters are the least certain. Free shares of single categories can be off by several points. A category’s price charts start once it has at least 20 paid items every month.</li>
 </ul>
 </section>
 </main>
