@@ -3,7 +3,7 @@
     pip install duckdb
     python scripts/build_data.py path/to/items.parquet
 
-items.parquet: https://huggingface.co/datasets/vrcatalogue/vrcatalogue-open-data/tree/main/data
+items.parquet is the VRCatalogue dataset: https://huggingface.co/datasets/vrcatalogue/vrcatalogue-open-data/tree/main/data
 The checks made on Booth are read from raw/.
 """
 import csv
@@ -54,7 +54,7 @@ def year_group(month):
 
 
 def era(day):
-    """Year of a release day, with 2026 split where the dataset changed how it recorded items."""
+    """Year of a release day, with 2026 split where the VRCatalogue dataset changed how it recorded items."""
     return year_group(day) + (" from 22 April" if day >= LAUNCH else "")
 
 
@@ -87,7 +87,7 @@ def main(parquet):
     zero_era, zero_all_ages = defaultdict(int), defaultdict(int)
     for day, cat, price, adult, n in items:
         m = day[:7]
-        if m > "2026-10":  # the dataset ends a few hours into November, Japan time
+        if m > "2026-10":  # the VRCatalogue dataset ends a few hours into November, Japan time
             continue
         g = GROUP_OF[cat]
         released[m, g] += n
@@ -99,11 +99,12 @@ def main(parquet):
             paid[m, g].append((price, n))
     months = sorted({m for m, _ in released})
 
-    # How many of the dataset's zero-yen items are really free? Random items, checked on Booth.
+    # How many of the VRCatalogue dataset's zero-yen items are really free? Random items, checked on Booth.
     drawn_checks = read("zero_yen_check.csv")
-    day_of = dict(db.execute("""
-        select cast(item_id as varchar), strftime(cast(published_at as timestamp) + interval 9 hour, '%Y-%m-%d')
-        from read_parquet(?) where price_jpy = 0""", [parquet]).fetchall())
+    zero_items = db.execute("""
+        select cast(item_id as varchar), strftime(cast(published_at as timestamp) + interval 9 hour, '%Y-%m-%d'), booth_category
+        from read_parquet(?) where price_jpy = 0 and (booth_category like '3D %' or booth_category = 'VRoid')""", [parquet]).fetchall()
+    day_of = {i: day for i, day, _ in zero_items}
     for r in drawn_checks:
         r["era"] = era(day_of[r["item_id"]])
     checks = [r for r in drawn_checks if r["group"] != "removed"]
@@ -113,20 +114,14 @@ def main(parquet):
     found = {y: [r for r in checks if r["sample_year"] == y] for y in years}
     in_era = {e: [r for r in checks if r["era"] == e] for e in eras}
     still_listed = {e: len(in_era[e]) / sum(r["era"] == e for r in drawn_checks) for e in eras}
-    # Only-free items were all counted on Booth, per period and per category. Booth leaves out removed and adult items,
-    # so compare like with like. Start from each era's sample share and scale to both sets of counts in turn.
+    # Booth's list of only-free items names every one of them. It leaves out removed and adult items, so scale for those.
+    on_list = {r["item_id"] for r in read("booth_free_items.csv")}
     cells = [k for k in zero_era if zero_era[k]]
-    listed_zero = {k: zero_all_ages[k] * still_listed[k[1]] for k in cells}
-    only = {k: listed_zero[k] * sum(r["group"] == "only_free" for r in in_era[k[1]]) / len(in_era[k[1]]) for k in cells}
-    by_period = [([k for k in cells if r["from"] <= k[0] <= r["to"]], int(r["only_free"])) for r in read("booth_free_counts.csv")]
-    by_category = [([k for k in cells if k[2] == r["category"]], int(r["only_free_to_october_2026"])) for r in read("booth_free_by_category.csv")]
-    fit = sum(n for _, n in by_period) / sum(n for _, n in by_category)
-    for _ in range(100):
-        for ks, n in [(ks, n * fit) for ks, n in by_category] + by_period:
-            scale = n / sum(only[k] for k in ks)
-            for k in ks:
-                only[k] = min(listed_zero[k], only[k] * scale)
-    only = {k: zero_era[k] * only[k] / listed_zero[k] if listed_zero[k] else 0 for k in cells}
+    only = dict.fromkeys(cells, 0)
+    for i, day, cat in zero_items:
+        if i in on_list and day[:7] <= "2026-10":
+            only[day[:7], era(day), GROUP_OF[cat]] += 1
+    only = {k: min(zero_era[k], only[k] / still_listed[k[1]] * zero_era[k] / max(1, zero_all_ages[k])) for k in cells}
     # How the rest splits comes from each era's checks, tilted by category (shrunk, as some categories have few checks).
     rest = {e: [KIND_OF[r["group"]] for r in in_era[e] if r["group"] != "only_free"] for e in eras}
     rate = {e: {k: rest[e].count(k) / len(rest[e]) for k in KINDS[1:]} for e in eras}
@@ -201,7 +196,7 @@ def main(parquet):
                 "zero_yen_option": "" if m in late_months else sum(zero[m, x] for x in gs),
                 "price_p25_jpy": quart[0], "price_median_jpy": quart[1], "price_p75_jpy": quart[2], "priced_items": count,
                 "under_500_pct": bands[0], "from_500_pct": bands[1], "from_1000_pct": bands[2], "from_2000_pct": bands[3],
-                "count_basis": "booth_count" if m in late_months else "dataset", "price_basis": "booth_sample" if m in late_months else "dataset"})
+                "count_basis": "booth_count" if m in late_months else "vrcatalogue", "price_basis": "booth_list" if m in late_months else "vrcatalogue"})
         start = max((i + 1 for i, r in enumerate(block) if r["priced_items"] < MIN_ITEMS), default=0)
         for r in block[:start]:
             for k in ("price_p25_jpy", "price_median_jpy", "price_p75_jpy", "priced_items", "under_500_pct", "from_500_pct", "from_1000_pct", "from_2000_pct", "price_basis"):

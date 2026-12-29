@@ -1,4 +1,4 @@
-item_id,url,sample_year,released,category,booth_category,dataset_price_jpy,group,lowest_paid_option_jpy,options,checked_at
+item_id,url,sample_year,released,category,booth_category,vrcatalogue_price_jpy,group,lowest_paid_option_jpy,options,checked_at
 938771,https://booth.pm/en/items/938771,2018–2019,2018-07,Other,3D Models (Other),0,only_free,,1,2026-12-28T22:30:01Z
 941765,https://booth.pm/en/items/941765,2018–2019,2018-07,Props,3D Props,0,only_free,,1,2026-12-28T22:33:07Z
 943414,https://booth.pm/en/items/943414,2018–2019,2018-07,Other,3D Models (Other),0,only_free,,2,2026-12-28T22:30:14Z

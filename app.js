@@ -6,7 +6,7 @@ const THEMES = {
 };
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const SOURCE = 'Source: VRCatalogue Open Data (CC BY 4.0) to October 2026; Booth for November, December and the free/paid checks';
-const SAMPLE_SOURCE = 'Source: VRCatalogue Open Data (CC BY 4.0) to October 2026; Booth samples for November and December';
+const PRICE_SOURCE = 'Source: VRCatalogue Open Data (CC BY 4.0) to October 2026; Booth for November and December';
 const ALL = 'All categories';
 const FREE_TITLE = 'About one in six new assets is free';
 const KINDS_TITLE = 'About a third of free assets have an optional tip version';
@@ -46,38 +46,41 @@ function defineCharts(monthly, yearly, category) {
   const rows = monthly.filter(r => r.category === category), priced = rows.filter(r => r.priced_items);
   const partial = r => r.month === '2026-12';
   const flag = r => partial(r) ? ' (to 28 Dec)' : '';
-  const sample = r => r.price_basis === 'booth_sample';
-  const sampled = priced.filter(sample).map(r => count(r.priced_items)).join(' and ');
+  const fromBooth = r => r.price_basis === 'booth_list';
   const byMonth = {name: 'Per month', label: r => monthName(r.month), key: 'month', partial};
   const releases = {...byMonth, rows, format: count, title: r => monthName(r.month) + flag(r)};
   // A share needs enough items to mean something: start once every later month has at least 20.
   const steady = rows.slice(rows.findLastIndex(r => r.released < 20) + 1);
   const moved = ['Clothing', 'Accessories', 'Textures'].includes(category) ? ' In early 2024 many sellers moved small items from Clothing to Accessories and Textures.' : '';
-  const roughMedian = {Characters: ' They are rough: the November median could be anywhere from ¥500 to ¥3,000, December from ¥1,500 to ¥2,500.', Worlds: ' The November median could be anywhere from ¥680 to ¥1,000.'}[category] || (all ? '' : ' Their medians can be off by up to ¥100.');
+  const refiled = ['Clothing', 'Props', 'Characters', 'Worlds', 'Other'].includes(category) ? ' In autumn 2021 many items moved from Other to more specific categories.' : '';
+  // How much lower Booth's own count for October 2026 is than the VRCatalogue dataset's (raw/october_check.csv).
+  const gap = {[ALL]: 7, Textures: 10, Accessories: 10, Tools: 11, Characters: 7, Props: 6, Other: 4, Clothing: 2}[category];
+  const step = 'Dashed line: from November 2026 the numbers come from Booth itself' + (gap ? ' and run about ' + gap + '% lower than before.' : '.');
+  const counted = r => r.count_basis === 'booth_count';
   const total = {name: 'Total', color: 'blue', value: r => r.released_to_date};
   const charts = [
     {
       id: 'releases', title: all ? 'December 2026 is the busiest month so far' : about + 'assets released', sub: 'New 3D assets for VRChat on Booth',
-      note: 'Hollow point: the month is not finished (counted to 28 December).' + (all ? ' A few shops upload many items at once: in October 2026, 28 shops made 22% of all new items.' : ' One shop uploading many items can move a single month.' + moved), source: SOURCE,
+      note: 'Hollow point: only 28 of December’s 31 days are counted. ' + step + (all ? ' In October 2026, 28 shops with 30 or more new items each made 22% of the total; in September it was 5 shops and 5%.' : ' One shop uploading many items can move a single month.' + refiled + moved), source: SOURCE,
       views: [
-        {...releases, columns: ['month', 'category', 'released', 'count_basis'], series: [{name: 'Released', color: 'blue', value: r => r.released}]},
-        {...releases, name: 'Running total', columns: ['month', 'category', 'released_to_date', 'count_basis'], series: [total]}
+        {...releases, mark: counted, columns: ['month', 'category', 'released', 'count_basis'], series: [{name: 'Released', color: 'blue', value: r => r.released}]},
+        {...releases, name: 'Running total', mark: counted, heading: all ? 'More than 220,000 assets released since May 2018' : '', columns: ['month', 'category', 'released_to_date', 'count_basis'], series: [total]}
       ]
     },
     {
       id: 'paid-free', title: all ? FREE_TITLE : about + 'free and paid', sub: 'New assets you can get for free, with or without an optional tip, and assets where all or part costs money',
-      note: 'Estimated from full counts and random checks on Booth. ' + (all ? 'Only-free assets, counted the same way, went from 10.8% in October to 9.3% in November and 10.3% in December. The rest of the drop is in tip versions, which rest on small samples.' : 'For a single category, the free share of a month can be off by several points.') + ' Hollow points: counted to 28 December.', source: SOURCE,
+      note: 'Estimated from full counts and random checks on Booth. ' + (all ? 'Only-free assets, counted the same way, went from 10.8% in October to 9.3% in November and 10.4% in December. The rest of the drop is in tip versions, which rest on small samples.' : category === 'Tools' ? 'Tools has few items in most months, so a month’s free share can be off by 6 points or more.' : 'For a single category, the free share of a month is usually within 2 to 4 points.') + ' Dashed line: from November 2026 the numbers come from Booth itself. Hollow points: counted to 28 December.', source: SOURCE,
       views: [
-        {...releases, columns: ['month', 'category', 'paid_estimate', 'free_estimate', 'released', 'count_basis'], title: r => monthName(r.month) + flag(r) + ', estimate', series: [
+        {...releases, mark: counted, columns: ['month', 'category', 'paid_estimate', 'free_estimate', 'released', 'count_basis'], title: r => monthName(r.month) + flag(r) + ', estimate', series: [
           {name: 'Paid', color: 'orange', value: r => r.paid_estimate}, {name: 'Free', color: 'aqua', value: r => r.free_estimate, dash: [2, 3]}]},
-        {...releases, name: 'Free share', rows: steady, mark: r => r.count_basis === 'booth_count', format: percent, columns: ['month', 'category', 'free_estimate', 'released', 'count_basis'], title: r => monthName(r.month) + flag(r) + ', estimate', series: [
+        {...releases, name: 'Free share', rows: steady, mark: counted, format: percent, columns: ['month', 'category', 'free_estimate', 'released', 'count_basis'], title: r => monthName(r.month) + flag(r) + ', estimate', series: [
           {name: 'Free', color: 'aqua', value: r => 100 * r.free_estimate / r.released}]}
       ]
     },
     {
       id: 'price', title: all ? 'The middle price is still around ¥500' : about + 'typical price', sub: 'Price in yen of the cheapest paid option, by the month assets were released',
-      note: 'The shaded area holds the middle half of prices. November and December 2026 are samples of ' + sampled + ' items.' + roughMedian + (category === 'Clothing' ? moved + ' That is why its price seems to rise.' : ''), source: SAMPLE_SOURCE,
-      views: [{...byMonth, rows: priced, columns: ['month', 'category', 'price_p25_jpy', 'price_median_jpy', 'price_p75_jpy', 'priced_items', 'price_basis'], format: yen, title: r => monthName(r.month) + (sample(r) ? ' (sample)' : ''), range: true, series: [
+      note: 'The shaded area holds the middle half of prices. Dashed line: from November 2026 the prices come from Booth itself.' + (all ? '' : ' Months with few items jump around more.') + (category === 'Clothing' ? moved + ' That is why its price seems to rise.' : ''), source: PRICE_SOURCE,
+      views: [{...byMonth, rows: priced, columns: ['month', 'category', 'price_p25_jpy', 'price_median_jpy', 'price_p75_jpy', 'priced_items', 'price_basis'], format: yen, title: r => monthName(r.month) + flag(r), range: true, mark: fromBooth, series: [
         {name: '25% cost this or less', end: '25% up to', value: r => r.price_p25_jpy, edge: true},
         {name: '25% cost this or more', end: '25% from', value: r => r.price_p75_jpy, edge: true},
         {name: 'Median', color: 'blue', value: r => r.price_median_jpy}
@@ -85,8 +88,8 @@ function defineCharts(monthly, yearly, category) {
     },
     {
       id: 'price-bands', title: all ? 'A smaller share of assets costs ¥1,000 or more since mid-2024' : about + 'price bands', sub: 'Share of each month’s new paid assets by price of the cheapest paid option',
-      note: 'Right of the dashed line, November and December 2026 are samples of ' + sampled + ' items and can be off by ' + (all ? '2 to 3 points.' : category === 'Characters' ? 'up to 18 points.' : 'up to 10 points.'), source: SAMPLE_SOURCE,
-      views: [{...byMonth, rows: priced, columns: ['month', 'category', 'under_500_pct', 'from_500_pct', 'from_1000_pct', 'from_2000_pct', 'priced_items', 'price_basis'], format: percent, title: r => monthName(r.month) + (sample(r) ? ' (sample)' : ''), stacked: true, palette: 'steps', mark: sample, series: [
+      note: 'Dashed line: from November 2026 the prices come from Booth itself.' + (all ? '' : ' Months with few items jump around more.'), source: PRICE_SOURCE,
+      views: [{...byMonth, rows: priced, columns: ['month', 'category', 'under_500_pct', 'from_500_pct', 'from_1000_pct', 'from_2000_pct', 'priced_items', 'price_basis'], format: percent, title: r => monthName(r.month) + flag(r), stacked: true, palette: 'steps', mark: fromBooth, series: [
         {name: 'Under ¥500', value: r => r.under_500_pct},
         {name: '¥500–999', value: r => r.from_500_pct},
         {name: '¥1,000–1,999', value: r => r.from_1000_pct},
@@ -232,7 +235,7 @@ function renderPng(chart, view) {
   const H = 542 + 18 * lines.length;
   out.width = W * 2; out.height = H * 2;
   g.scale(2, 2); g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
-  g.fillStyle = T.ink; g.font = '600 22px ' + FONT; g.fillText(chart.title, 32, 46);
+  g.fillStyle = T.ink; g.font = '600 22px ' + FONT; g.fillText(view.heading || chart.title, 32, 46);
   g.fillStyle = T.soft; g.font = '14px ' + FONT; g.fillText(chart.sub + (chart.views.length > 1 ? ', ' + view.name.toLowerCase() : ''), 32, 70);
   g.drawImage(canvas, 32, 88, 936, 400);
   g.font = '12px ' + FONT; [...lines, chart.source].forEach((t, i) => g.fillText(t, 32, 516 + 18 * i));
@@ -260,9 +263,9 @@ function mount(chart, start) {
   canvas.setAttribute('role', 'img');
   table.setAttribute('role', 'region'); table.setAttribute('aria-label', 'Data table: ' + chart.title);
   const switches = chart.views.length > 1 ? chart.views.map(v => el('button', {type: 'button', textContent: v.name, onclick: () => { view = v; chosen[chart.id] = chart.views.indexOf(v); render(); }})) : [];
-  const details = el('details', {}, el('summary', {textContent: 'Show the data as a table'}), table);
+  const heading = el('h2'), details = el('details', {}, el('summary', {textContent: 'Show the data as a table'}), table);
   const section = el('section', {id: chart.id},
-    el('h2', {textContent: chart.title}), el('p', {className: 'sub', textContent: chart.sub}),
+    heading, el('p', {className: 'sub', textContent: chart.sub}),
     el('div', {className: 'bar'}, el('div', {className: 'group'}, ...switches), el('div', {className: 'group'},
       el('button', {type: 'button', textContent: 'Download CSV', onclick: () => saveCsv(chart, view)}),
       el('button', {type: 'button', textContent: 'Save as PNG', onclick: () => save(renderPng(chart, view), fileName(chart, view) + '.png')}))),
@@ -275,6 +278,7 @@ function mount(chart, start) {
     live = draw(canvas, view, darkQuery.matches ? 'dark' : 'light', wide);
     switches.forEach((b, i) => b.setAttribute('aria-pressed', chart.views[i] === view));
     keys.replaceChildren(...legend(view));
+    heading.textContent = view.heading || chart.title;
     const first = view.rows[0], last = view.rows.at(-1);
     const read = r => view.title(r) + ': ' + view.series.map(s => s.name + ' ' + view.format(s.value(r))).join(', ');
     canvas.setAttribute('aria-label', chart.sub + '. ' + read(first) + '. ' + read(last) + '. Every value is in the table below.');
@@ -291,7 +295,7 @@ function mount(chart, start) {
 
 function facts(rows, category) {
   const m = rows.at(-1), year = rows.filter(r => r.month.startsWith('2026')), sum = k => year.reduce((s, r) => s + r[k], 0);
-  const items = [['Released since May 2018', count(m.released_to_date)], ['Released in Dec 2026, to the 28th', count(m.released)], ['Free in 2026 (estimate)', percent(100 * sum('free_estimate') / sum('released'))], ['Median paid price, Dec 2026 (sample)', yen(m.price_median_jpy)]];
+  const items = [['Known releases since May 2018', count(m.released_to_date)], ['Released in Dec 2026, to the 28th', count(m.released)], ['Free in 2026 (estimate)', percent(100 * sum('free_estimate') / sum('released'))], ['Median paid price, Dec 2026', yen(m.price_median_jpy)]];
   document.getElementById('facts').replaceChildren(...items.map(([k, v]) => el('div', {}, el('dt', {textContent: k}), el('dd', {textContent: v}))));
 }
 

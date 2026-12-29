@@ -1,25 +1,25 @@
-booth_category,month,released,only_free,only_free_basis,covers
-3D Accessories,2026-11,1644,185,list position,full month
-3D Accessories,2026-12,2446,287,list position,to 28 December
-3D Characters,2026-11,350,33,list position,full month
-3D Characters,2026-12,555,56,list position,to 28 December
-3D Clothing,2026-11,924,46,list position,full month
-3D Clothing,2026-12,1350,115,list position,to 28 December
-3D Environments / World,2026-11,1102,65,list position,full month
-3D Environments / World,2026-12,1844,132,list position,to 28 December
-3D Hair,2026-11,153,3,every item read,full month
-3D Hair,2026-12,194,10,every item read,to 28 December
-3D Models (Other),2026-11,273,40,every item read,full month
-3D Models (Other),2026-12,261,40,every item read,to 28 December
-3D Motion & Animation,2026-11,237,25,every item read,full month
-3D Motion & Animation,2026-12,361,46,list position,to 28 December
-3D Props,2026-11,1814,217,list position,full month
-3D Props,2026-12,2424,280,list position,to 28 December
-3D Shoes,2026-11,28,0,every item read,full month
-3D Shoes,2026-12,47,1,every item read,to 28 December
-3D Textures,2026-11,1599,99,list position,full month
-3D Textures,2026-12,1505,151,list position,to 28 December
-3D Tools & Systems,2026-11,1116,149,list position,full month
-3D Tools & Systems,2026-12,1678,184,list position,to 28 December
-VRoid,2026-11,140,13,every item read,full month
-VRoid,2026-12,140,12,every item read,to 28 December
+booth_category,month,released,only_free,items_read,covers
+3D Accessories,2026-11,1655,181,1655,full month
+3D Accessories,2026-12,2448,289,2447,to 28 December
+3D Characters,2026-11,347,33,347,full month
+3D Characters,2026-12,552,57,550,to 28 December
+3D Clothing,2026-11,924,40,924,full month
+3D Clothing,2026-12,1359,116,1356,to 28 December
+3D Environments / World,2026-11,1112,69,1112,full month
+3D Environments / World,2026-12,1837,128,1837,to 28 December
+3D Hair,2026-11,162,3,162,full month
+3D Hair,2026-12,186,10,186,to 28 December
+3D Models (Other),2026-11,270,39,270,full month
+3D Models (Other),2026-12,267,42,266,to 28 December
+3D Motion & Animation,2026-11,239,25,239,full month
+3D Motion & Animation,2026-12,367,54,367,to 28 December
+3D Props,2026-11,1804,213,1804,full month
+3D Props,2026-12,2440,283,2440,to 28 December
+3D Shoes,2026-11,34,0,34,full month
+3D Shoes,2026-12,46,1,46,to 28 December
+3D Textures,2026-11,1607,98,1606,full month
+3D Textures,2026-12,1522,152,1522,to 28 December
+3D Tools & Systems,2026-11,1122,156,1122,full month
+3D Tools & Systems,2026-12,1671,188,1669,to 28 December
+VRoid,2026-11,128,13,128,full month
+VRoid,2026-12,153,12,153,to 28 December
